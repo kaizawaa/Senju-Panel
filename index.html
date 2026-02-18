@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENJU-VIP SUPREME PANEL V3</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-gold: #ffcc00;
+            --secondary-gold: #d4af37;
+            --dark-bg: #0a0b0d;
+            --card-bg: rgba(28, 30, 33, 0.95);
+            --danger: #ff4d4d;
+            --success: #00ff88;
+            --info: #0084ff;
+            --purple: #9b59b6;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--dark-bg);
+            background-image: radial-gradient(circle at top right, #1a1c20, #0a0b0d);
+            color: #ffffff;
+            padding: 15px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .container { max-width: 650px; margin: auto; }
+
+        /* --- VIP LOGIN DESIGN --- */
+        #login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .login-card {
+            background: var(--card-bg);
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 15px rgba(212, 175, 55, 0.2);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            border: 2px solid var(--secondary-gold);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.8s ease-out;
+        }
+        .login-card h1 { 
+            color: var(--primary-gold); 
+            margin-bottom: 30px; 
+            font-size: 28px; 
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+
+        /* --- ADMIN PANEL DESIGN --- */
+        #admin-main { display: none; animation: fadeIn 0.5s ease-in; }
+        
+        .vip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, #1c1e21, #2d2f34);
+            padding: 15px 20px;
+            border-radius: 15px;
+            border-left: 5px solid var(--primary-gold);
+            margin-bottom: 25px;
+        }
+
+        #vip-clock { font-size: 10px; color: var(--primary-gold); font-family: monospace; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .stat-box h4 { margin: 0; font-size: 10px; color: #aaa; text-transform: uppercase; }
+        .stat-box p { margin: 5px 0 0; font-size: 18px; font-weight: bold; color: var(--primary-gold); }
+
+        .card { 
+            background: var(--card-bg); 
+            padding: 25px; 
+            border-radius: 18px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5); 
+            margin-bottom: 25px; 
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        h2 { 
+            color: var(--primary-gold); 
+            text-align: center; 
+            margin-top: 0; 
+            text-transform: uppercase; 
+            font-size: 18px; 
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+        }
+        
+        label { font-size: 11px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-left: 5px; }
+        
+        input, select { 
+            width: 100%; 
+            padding: 14px; 
+            margin-bottom: 18px; 
+            background: rgba(255,255,255,0.03); 
+            border: 1px solid #333; 
+            border-radius: 10px; 
+            color: white; 
+            box-sizing: border-box; 
+            outline: none; 
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary-gold); }
+        
+        .btn-main { 
+            width: 100%; 
+            padding: 15px; 
+            background: linear-gradient(45deg, var(--secondary-gold), var(--primary-gold)); 
+            color: #000; 
+            border: none; 
+            border-radius: 10px; 
+            font-weight: 800; 
+            cursor: pointer; 
+            text-transform: uppercase;
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .filter-btn {
+            background: #222;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .filter-btn.active { background: var(--primary-gold); color: #000; border-color: var(--primary-gold); }
+
+        .search-box {
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .search-box input { margin-bottom: 0; padding: 10px; border: none; background: transparent; }
+
+        /* --- TABLE STYLES --- */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        th { text-align: left; color: var(--primary-gold); padding: 10px; font-size: 12px; }
+        td { background: rgba(255,255,255,0.02); padding: 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        
+        .key-code { 
+            background: #333; 
+            padding: 5px 10px; 
+            border-radius: 6px; 
+            color: var(--primary-gold); 
+            font-family: monospace; 
+            font-weight: bold;
+            border: 1px solid var(--secondary-gold);
+            display: inline-block;
+        }
+
+        .btn-copy {
+            background: #444;
+            color: var(--primary-gold);
+            border: 1px solid var(--primary-gold);
+            padding: 2px 8px;
+            font-size: 9px;
+            border-radius: 4px;
+            margin-left: 5px;
+            cursor: pointer;
+        }
+
+        .status-badge {
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .status-active { background: rgba(0, 255, 136, 0.1); color: var(--success); }
+        .status-revoked { background: rgba(255, 149, 0, 0.1); color: #ff9500; }
+        .status-expired { background: rgba(255, 77, 77, 0.1); color: var(--danger); }
+
+        .action-btns { display: flex; flex-direction: column; gap: 5px; }
+        .btn-sm { border: none; padding: 6px 10px; border-radius: 6px; font-size: 10px; font-weight: bold; cursor: pointer; color: white; }
+        .btn-edit { background: #3498db; }
+        .btn-extend { background: var(--purple); }
+        .btn-revoke { background: #e67e22; }
+        .btn-delete { background: var(--danger); }
+
+        .maintenance-panel {
+            background: rgba(255, 77, 77, 0.05);
+            border: 1px dashed var(--danger);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .logs-card { background: #111; border: 1px solid #222; padding: 15px; border-radius: 12px; font-size: 10px; font-family: monospace; height: 100px; overflow-y: auto; color: #888; }
+        .log-entry { margin-bottom: 5px; border-bottom: 1px solid #222; padding-bottom: 2px; }
+        .log-entry span { color: var(--info); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN SECTION -->
+<div id="login-container">
+    <div class="login-card">
+        <h1>SENJU VIP</h1>
+        <input type="text" id="user" placeholder="Username">
+        <input type="password" id="pass" placeholder="Password">
+        <button class="btn-main" onclick="checkLogin()">LOGIN</button>
+        <p id="error-msg" style="color: var(--danger); font-size: 12px; margin-top: 15px; display: none;">Invalid Login Details!</p>
+    </div>
+</div>
+
+<!-- ADMIN SECTION -->
+<div id="admin-main" class="container">
+    <div class="vip-header">
+        <div>
+            👑 <span id="display-username" style="color: var(--primary-gold);"></span><br>
+            <span id="vip-clock">LOADING...</span>
+        </div>
+        <button onclick="logout()" style="background:transparent; border:1px solid #555; color:#ccc; padding:5px 10px; border-radius:8px; cursor:pointer;">LOGOUT</button>
+    </div>
+
+    <!-- STATS (Dynamic based on privacy) -->
+    <div class="stats-grid">
+        <div class="stat-box"><h4><span id="stat-label">My Keys</span></h4><p id="stat-total">0</p></div>
+        <div class="stat-box"><h4>Active</h4><p id="stat-active" style="color: var(--success);">0</p></div>
+        <div class="stat-box"><h4>Expired</h4><p id="stat-expired" style="color: var(--danger);">0</p></div>
+    </div>
+
+    <!-- MAINTENANCE TOOLS (SENJU MASTER ONLY) -->
+    <div id="maintenance-tools" class="maintenance-panel" style="display:none;">
+        <h4 style="margin:0 0 10px; font-size:10px; color:var(--danger);">MASTER CONTROLS (SENJU ONLY)</h4>
+        <button class="btn-sm btn-delete" style="width:auto;" onclick="deleteAllExpired()">CLEAR ALL EXPIRED</button>
+        <button class="btn-sm btn-edit" style="width:auto; background:#444;" onclick="backupJSON()">COPY BACKUP JSON</button>
+        <button class="btn-sm btn-extend" style="width:auto;" onclick="downloadCSV()">DOWNLOAD MASTER CSV</button>
+    </div>
+
+    <div class="card">
+        <h2>✨ VIP KEY FACTORY</h2>
+        <label>Customer Name / User ID</label>
+        <input type="text" id="note" placeholder="E.g. Juan VIP">
+        
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>Validity (Days)</label>
+                <input type="number" id="days" value="30">
+            </div>
+            <div style="flex: 1;">
+                <label>Max Devices</label>
+                <input type="number" id="maxUsers" value="1">
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>Key Type</label>
+                <select id="key-type">
+                    <option value="VIP">VIP (Premium)</option>
+                    <option value="TRIAL">TRIAL (Short term)</option>
+                    <option value="PERMANENT">PERMANENT (No Exp)</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label>Quantity (Bulk)</label>
+                <input type="number" id="bulk-qty" value="1" min="1" max="100">
+            </div>
+        </div>
+
+        <button class="btn-main" onclick="generateKey()">GENERATE VIP KEYS</button>
+        
+        <div id="new-key-display" style="display:none; margin-top:15px; background:rgba(0,132,255,0.1); border:1px dashed #0084ff; padding:10px; border-radius:8px; text-align:center;">
+            <span style="font-size:10px; color:#aaa;">LATEST CREATED:</span><br>
+            <b id="latest-key-text" style="color:#0084ff; font-family:monospace;"></b>
+            <button class="btn-copy" onclick="copyText('latest-key-text')">COPY</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📂 <span id="db-title">DATABASE</span></h2>
+        
+        <div class="search-box">
+            🔍 <input type="text" id="search-input" placeholder="Quick Search..." oninput="filterKeys()">
+        </div>
+
+        <div class="filter-container">
+            <button class="filter-btn active" onclick="filterByStatus('all', this)">ALL KEYS</button>
+            <button class="filter-btn" onclick="filterByStatus('active', this)">ACTIVE</button>
+            <button class="filter-btn" onclick="filterByStatus('expired', this)">EXPIRED</button>
+            <button class="filter-btn" onclick="filterByStatus('revoked', this)">REVOKED</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>License Info</th>
+                        <th>Control</th>
+                    </tr>
+                </thead>
+                <tbody id="keyBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- LOGS -->
+    <div class="card">
+        <h4 style="margin:0 0 10px; font-size:10px; color:#aaa;">SYSTEM ACTIVITY LOGS</h4>
+        <div id="logs-box" class="logs-card">
+            <div class="log-entry">[SYSTEM] Privacy Protocol v3 Enabled.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // CLOCK
+    setInterval(() => {
+        document.getElementById('vip-clock').innerText = new Date().toLocaleString();
+    }, 1000);
+
+    // ACCOUNTS WITH UNIQUE PREFIXES
+    const users = {
+        "Senju":      { pass: "Pogi",         prefix: "SJ-" },
+        "Admin1":     { pass: "Pass123",      prefix: "A1-" },
+        "VipSeller":  { pass: "Vip999",       prefix: "VS-" },
+        "Staff_A":    { pass: "StaffAccess",  prefix: "SA-" },
+        "Manager":    { pass: "BossOnly",     prefix: "MG-" },
+        "Support":    { pass: "HelpMe",       prefix: "SP-" },
+        "Developer":  { pass: "DevTest",      prefix: "DV-" },
+        "Owner":      { pass: "FullControl",  prefix: "OW-" }
+    };
+
+    function checkLogin() {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+        if (users[u] && users[u].pass === p) {
+            sessionStorage.setItem("isLoggedIn", "true");
+            sessionStorage.setItem("activeUser", u);
+            addLog(`Admin ${u} logged in.`);
+            loadPanel();
+        } else {
+            document.getElementById('error-msg').style.display = 'block';
+        }
+    }
+
+    function loadPanel() {
+        const currentUser = sessionStorage.getItem("activeUser");
+        document.getElementById('login-container').style.display = 'none';
+        document.getElementById('admin-main').style.display = 'block';
+        document.getElementById('display-username').innerText = currentUser;
+
+        if (currentUser === "Senju") {
+            document.getElementById('maintenance-tools').style.display = 'block';
+            document.getElementById('db-title').innerText = "MASTER DATABASE (GOD VIEW)";
+            document.getElementById('stat-label').innerText = "Global Keys";
+        } else {
+            document.getElementById('db-title').innerText = "MY PRIVATE DATABASE";
+            document.getElementById('stat-label').innerText = "My Keys";
+        }
+        renderKeys();
+    }
+
+    function logout() { sessionStorage.clear(); location.reload(); }
+    if(sessionStorage.getItem("isLoggedIn") === "true") loadPanel();
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCRu8mJIc3cvbwZ_uxoF0vtXqvRUoCST1E",
+        authDomain: "senju-vip.firebaseapp.com",
+        databaseURL: "https://senju-vip-default-rtdb.firebaseio.com",
+        projectId: "senju-vip",
+        storageBucket: "senju-vip.firebasestorage.app",
+        messagingSenderId: "939123873606",
+        appId: "1:939123873606:web:aca5ad5addde9fd0e37747"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    async function generateKey() {
+        const userNote = document.getElementById('note').value || "Unnamed VIP";
+        const days = parseInt(document.getElementById('days').value);
+        const maxU = parseInt(document.getElementById('maxUsers').value);
+        const type = document.getElementById('key-type').value;
+        const qty = parseInt(document.getElementById('bulk-qty').value);
+        const currentUser = sessionStorage.getItem("activeUser");
+        const prefix = users[currentUser].prefix;
+
+        for(let i=0; i < qty; i++) {
+            const random = Math.random().toString(36).substr(2, 8).toUpperCase();
+            const newKey = prefix + (type === "TRIAL" ? "TRL-" : "VIP-") + random;
+            const expiry = type === "PERMANENT" ? 253370736000000 : Date.now() + (days * 24 * 60 * 60 * 1000);
+
+            await db.ref('license_keys/' + newKey).set({
+                key: newKey, note: userNote + (qty > 1 ? ` #${i+1}` : ""), expires_at: expiry,
+                max_users: maxU, current_users: 0, status: "active",
+                type: type, created_by: currentUser, created_at: Date.now()
+            });
+
+            if(i === qty - 1) {
+                document.getElementById('new-key-display').style.display = 'block';
+                document.getElementById('latest-key-text').innerText = newKey;
+                addLog(`Generated ${qty} key(s) with prefix ${prefix}`);
+                if(qty === 1) alert("VIP Key Created!");
+            }
+        }
+    }
+
+    function renderKeys() {
+        db.ref('license_keys').on('value', (snap) => {
+            const data = snap.val();
+            const tbody = document.getElementById('keyBody');
+            const currentUser = sessionStorage.getItem("activeUser");
+            tbody.innerHTML = '';
+            let total = 0, active = 0, expired = 0;
+            if (!data) return;
+
+            for (let id in data) {
+                const k = data[id];
+                
+                // --- PRIVACY PROTECTION LOGIC ---
+                // Kung hindi si Senju, bawal makita ang gawa ng iba.
+                if (currentUser !== "Senju" && k.created_by !== currentUser) {
+                    continue; 
+                }
+
+                const isExp = Date.now() > k.expires_at;
+                const expStr = k.expires_at > 200000000000000 ? "PERMANENT" : new Date(k.expires_at).toLocaleDateString();
+                let status = isExp ? "expired" : k.status;
+
+                total++; if (status === "active") active++; if (status === "expired") expired++;
+
+                const actions = `<td><div class="action-btns">
+                    <button class="btn-sm btn-edit" onclick="editKeyName('${k.key}')">RE-KEY</button>
+                    <button class="btn-sm btn-extend" onclick="extendKey('${k.key}')">EXTEND</button>
+                    <button class="btn-sm btn-revoke" onclick="revokeKey('${k.key}')">REVOKE</button>
+                    <button class="btn-sm btn-delete" onclick="deleteKey('${k.key}')">DEL</button>
+                </div></td>`;
+
+                const row = document.createElement('tr');
+                row.setAttribute('data-status', status);
+                row.innerHTML = `<td>
+                        <span class="key-code" id="key-${k.key}">${k.key}</span>
+                        <button class="btn-copy" onclick="copyText('key-${k.key}')">COPY</button><br>
+                        <div style="font-size:11px; margin-top:8px; line-height:1.5;">
+                            👤 <b>USER:</b> <span style="color:white; cursor:pointer;" onclick="editNote('${k.key}', '${k.note}')">${k.note} ✏️</span><br>
+                            📱 <b>LIMIT:</b> ${k.current_users}/${k.max_users}<br>
+                            📅 <b>EXPIRY:</b> <span style="color:#aaa">${expStr}</span><br>
+                            🛡️ <b>STATUS:</b> <span class="status-badge status-${status}">${status}</span>
+                            ${currentUser === "Senju" ? `<br><span style="color:var(--info); font-size:9px;">CREATED BY: ${k.created_by || 'Unknown'}</span>` : ''}
+                        </div>
+                    </td>${actions}`;
+                tbody.appendChild(row);
+            }
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-active').innerText = active;
+            document.getElementById('stat-expired').innerText = expired;
+        });
+    }
+
+    // UTILITIES
+    function filterByStatus(status, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const rows = document.getElementById('keyBody').getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+            const rowStatus = rows[i].getAttribute('data-status');
+            rows[i].style.display = (status === 'all' || rowStatus === status) ? '' : 'none';
+        }
+    }
+    function filterKeys() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const rows = document.getElementById('keyBody').getElementsByTagName('tr');
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].style.display = rows[i].innerText.toLowerCase().includes(search) ? '' : 'none';
+        }
+    }
+    function addLog(msg) {
+        const box = document.getElementById('logs-box');
+        const time = new Date().toLocaleTimeString();
+        box.innerHTML = `<div class="log-entry"><span>[${time}]</span> ${msg}</div>` + box.innerHTML;
+    }
+    function copyText(id) {
+        navigator.clipboard.writeText(document.getElementById(id).innerText);
+        alert("Copied to clipboard!");
+    }
+
+    // MASTER ACTIONS
+    function extendKey(k) {
+        const extra = prompt("Add Days:", "30");
+        if(extra) {
+            db.ref('license_keys/' + k).once('value', (s) => {
+                const newExp = s.val().expires_at + (parseInt(extra) * 24 * 60 * 60 * 1000);
+                db.ref('license_keys/' + k).update({ expires_at: newExp, status: 'active' });
+                addLog(`Extended key ${k}`);
+            });
+        }
+    }
+    function editKeyName(oldK) {
+        const newK = prompt("New Key Name:", oldK);
+        if (newK && newK !== oldK) {
+            db.ref('license_keys/' + oldK).once('value', (s) => {
+                const d = s.val(); d.key = newK;
+                db.ref('license_keys/' + newK).set(d).then(() => db.ref('license_keys/' + oldK).remove());
+            });
+        }
+    }
+    function editNote(k, oldN) {
+        const newN = prompt("Edit Note:", oldN);
+        if(newN) db.ref('license_keys/' + k).update({ note: newN });
+    }
+    function deleteAllExpired() {
+        if(confirm("Master Cleanup: Delete ALL expired keys for all users?")) {
+            db.ref('license_keys').once('value', (snap) => {
+                const data = snap.val();
+                for(let id in data) { if(Date.now() > data[id].expires_at) db.ref('license_keys/' + id).remove(); }
+                addLog("MASTER CLEANUP: All expired keys wiped.");
+            });
+        }
+    }
+    function backupJSON() {
+        db.ref('license_keys').once('value', (s) => {
+            navigator.clipboard.writeText(JSON.stringify(s.val(), null, 2));
+            alert("Master JSON Copied!");
+        });
+    }
+    function downloadCSV() {
+        db.ref('license_keys').once('value', (s) => {
+            const data = s.val();
+            let csv = "Key,User,Type,Expiry,Status,CreatedBy\n";
+            for(let id in data) {
+                const k = data[id];
+                const exp = k.expires_at > 200000000000000 ? "PERMANENT" : new Date(k.expires_at).toLocaleDateString();
+                csv += `${k.key},${k.note},${k.type || "VIP"},${exp},${k.status},${k.created_by}\n`;
+            }
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Master_DB_${Date.now()}.csv`;
+            a.click();
+        });
+    }
+    function revokeKey(k) { if(confirm("Revoke access?")) db.ref('license_keys/' + k).update({status:'revoked'}); }
+    function deleteKey(k) { if(confirm("Delete license?")) db.ref('license_keys/' + k).remove(); }
+</script>
+</body>
+</html>
